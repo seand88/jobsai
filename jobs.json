@@ -1,0 +1,26 @@
+[
+  {
+    "id": "job_001",
+    "title": "Backend Software Engineer",
+    "company": "TechNova",
+    "description": "We are seeking a Backend Software Engineer to build scalable microservices. You must be located in San Francisco and able to commute to our downtown office 5 days a week."
+  },
+  {
+    "id": "job_002",
+    "title": "Senior Frontend Developer",
+    "company": "PixelPerfect",
+    "description": "Join our distributed team building next-generation UI components. This is a 100% remote position, open to candidates anywhere in the EST timezone."
+  },
+  {
+    "id": "job_003",
+    "title": "Data Scientist",
+    "company": "DataDrivenInc",
+    "description": "Looking for an experienced Data Scientist. Our team meets in the NYC office on Tuesdays and Thursdays, but you can work from home the rest of the week."
+  },
+  {
+    "id": "job_004",
+    "title": "DevOps Engineer",
+    "company": "CloudSys",
+    "description": "We need a DevOps engineer to manage our AWS infrastructure. Work from anywhere in the world! Fully remote company with no office."
+  }
+]

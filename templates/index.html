@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobsAI - Remote Job Search</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .hero-section {
+            background: linear-gradient(135deg, #0d6efd, #0dcaf0);
+            color: white;
+            padding: 4rem 0;
+            margin-bottom: 2rem;
+            border-bottom-left-radius: 1rem;
+            border-bottom-right-radius: 1rem;
+        }
+        .job-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            border: none;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 1.5rem;
+        }
+        .job-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px rgba(0,0,0,0.1);
+        }
+        .ai-badge {
+            font-size: 0.75rem;
+            background-color: #e9ecef;
+            color: #495057;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+        }
+        #search-spinner {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="hero-section text-center">
+        <div class="container">
+            <h1 class="display-4 fw-bold mb-3">JobsAI</h1>
+            <p class="lead mb-4">Discover 100% strictly remote roles, verified by AI.</p>
+            
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <form id="search-form" class="d-flex bg-white rounded-pill p-2 shadow-sm">
+                        <input type="text" id="search-input" class="form-control border-0 bg-transparent shadow-none px-3" placeholder="Search for 'Python', 'Frontend', 'DevOps'..." aria-label="Search jobs" required>
+                        <button class="btn btn-primary rounded-pill px-4" type="submit">Search</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container pb-5">
+        <div class="row">
+            <div class="col-12 text-center my-4" id="search-spinner">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="text-muted mt-2">Searching jobs...</p>
+            </div>
+            
+            <div class="col-12" id="results-container">
+                <!-- Search results will be injected here via JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const resultsContainer = document.getElementById('results-container');
+        const spinner = document.getElementById('search-spinner');
+
+        async function performSearch(query = "") {
+            // UI state updates
+            resultsContainer.innerHTML = '';
+            spinner.style.display = 'block';
+
+            try {
+                // Fetch from FastAPI endpoint
+                const url = query ? `/api/search?q=${encodeURIComponent(query)}` : '/api/search';
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                spinner.style.display = 'none';
+
+                if (data.error) {
+                    resultsContainer.innerHTML = `<div class="alert alert-danger" role="alert">Error: ${data.error}</div>`;
+                    return;
+                }
+
+                if (!data.results || data.results.length === 0) {
+                    resultsContainer.innerHTML = `
+                        <div class="text-center text-muted mt-5">
+                            <h4>No strictly remote jobs found.</h4>
+                            <p>Try different keywords.</p>
+                        </div>`;
+                    return;
+                }
+
+                // Render results
+                data.results.forEach(job => {
+                    const tagsHtml = (job.tags || []).map(tag => 
+                        `<span class="badge rounded-pill border text-primary me-1">${tag}</span>`
+                    ).join('');
+
+                    const jobHtml = `
+                        <div class="card job-card p-3">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h5 class="card-title text-primary fw-bold mb-1">${job.title}</h5>
+                                        <h6 class="card-subtitle mb-2 text-muted">🏢 ${job.company}</h6>
+                                    </div>
+                                    <span class="badge bg-light text-dark border">${job.source}</span>
+                                </div>
+                                
+                                <div class="mb-3 mt-2">
+                                    ${tagsHtml}
+                                </div>
+
+                                <p class="card-text text-secondary">${job.description}</p>
+                                
+                                <div class="d-flex gap-3 mb-3">
+                                    <small class="text-muted">💰 <strong>Salary:</strong> ${job.salary || 'Not specified'}</small>
+                                </div>
+
+                                <div class="d-flex justify-content-between align-items-center mt-3">
+                                    <div class="ai-badge">
+                                        🤖 AI Confidence: ${(job.confidence_score * 100).toFixed(0)}%
+                                        <div style="font-size: 0.65rem; color: #6c757d; max-width: 250px; line-height: 1.2;">
+                                            <em>"${job.reasoning}"</em>
+                                        </div>
+                                    </div>
+                                    ${job.url ? `<a href="${job.url}" target="_blank" class="btn btn-outline-primary btn-sm px-4">View Original</a>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    resultsContainer.innerHTML += jobHtml;
+                });
+
+            } catch (error) {
+                spinner.style.display = 'none';
+                resultsContainer.innerHTML = `<div class="alert alert-danger" role="alert">Failed to fetch search results. Check console.</div>`;
+                console.error("Search error:", error);
+            }
+        }
+
+        document.getElementById('search-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const query = document.getElementById('search-input').value;
+            performSearch(query);
+        });
+
+        // Load initial jobs on page load
+        window.addEventListener('DOMContentLoaded', () => performSearch(""));
+    </script>
+</body>
+</html>
